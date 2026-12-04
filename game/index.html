@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Vela Survey — Chart the Halcyon Reach</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #070b16;
+    font-family: "Segoe UI", system-ui, sans-serif; color: #dfe9ff; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  .bar { position: fixed; top: 0; left: 0; right: 0; height: 46px; display: flex; align-items: center;
+    gap: 10px; padding: 0 10px; background: rgba(8, 14, 28, 0.85); border-bottom: 1px solid rgba(120, 180, 255, 0.28);
+    pointer-events: none; z-index: 5; box-sizing: border-box; }
+  .bar .title { font-weight: 700; letter-spacing: 1px; color: #ffb454; white-space: nowrap; font-size: 15px; }
+  .bar .title small { color: #8fa3c8; letter-spacing: 1px; font-weight: 400; }
+  .meter { display: flex; align-items: center; gap: 5px; white-space: nowrap; font-size: 12px; }
+  .meter .track { width: 82px; height: 10px; background: #16213a; border: 1px solid rgba(120,180,255,.35); border-radius: 5px; overflow: hidden; }
+  .meter .fill { height: 100%; background: #ffb454; }
+  #hull-fill { background: #7dffb0; }
+  .stat { font-size: 13px; white-space: nowrap; }
+  .stat b { color: #6ee7ff; font-weight: 600; }
+  #time-text { font-size: 16px; font-weight: 700; }
+  .bar .spacer { flex: 1; }
+  .icon-btn { pointer-events: auto; background: #16213a; color: #dfe9ff; border: 1px solid rgba(120,180,255,.4);
+    border-radius: 6px; padding: 5px 10px; cursor: pointer; font-size: 13px; }
+  .icon-btn:hover { background: #22345c; }
+
+  .panel { position: fixed; right: 12px; top: 58px; width: 308px; background: rgba(8, 14, 28, 0.82);
+    border: 1px solid rgba(120, 180, 255, 0.28); border-radius: 10px; padding: 10px 12px;
+    pointer-events: none; z-index: 5; box-sizing: border-box; }
+  .panel h2 { margin: 0 0 6px; font-size: 12px; letter-spacing: 2px; color: #6ee7ff; font-weight: 600; }
+  #log-list { max-height: 180px; overflow: hidden; font-size: 12px; line-height: 1.5; }
+  .log-line { color: #b9c8e8; border-left: 2px solid #33456e; padding-left: 6px; margin-bottom: 4px; }
+  .log-good { color: #7dffb0; border-left-color: #7dffb0; }
+  .log-warn { color: #ff9d9d; border-left-color: #ff6b6b; }
+  #target-panel { top: auto; bottom: 168px; }
+  #target-name { font-size: 15px; font-weight: 700; color: #ffb454; margin-bottom: 2px; }
+  #target-info { font-size: 12px; color: #b9c8e8; line-height: 1.45; }
+  #target-hint { font-size: 12px; color: #8fa3c8; font-style: italic; margin-top: 4px; line-height: 1.45; }
+  .actions { display: flex; gap: 8px; margin-top: 8px; pointer-events: auto; }
+  .actions button { flex: 1; background: #1d3a5c; color: #dfe9ff; border: 1px solid #6ee7ff;
+    border-radius: 6px; padding: 8px 4px; cursor: pointer; font-size: 13px; font-weight: 600; }
+  .actions button:disabled { opacity: 0.35; cursor: default; }
+  .actions button:not(:disabled):hover { background: #2a4f7d; }
+
+  #minimap { position: fixed; right: 12px; bottom: 12px; width: 200px; height: 140px;
+    border: 1px solid rgba(120, 180, 255, 0.4); border-radius: 8px; z-index: 5; background: rgba(8,14,28,.7); }
+  .minimap-label { position: fixed; right: 16px; bottom: 156px; font-size: 10px; letter-spacing: 2px;
+    color: #8fa3c8; z-index: 5; }
+
+  #controls-hint { position: fixed; left: 12px; bottom: 12px; font-size: 12px; color: #8fa3c8;
+    background: rgba(8, 14, 28, 0.7); border: 1px solid rgba(120,180,255,.2); border-radius: 8px;
+    padding: 8px 10px; line-height: 1.6; z-index: 5; pointer-events: none; }
+  #controls-hint b { color: #dfe9ff; }
+
+  #toast { position: fixed; left: 50%; top: 84px; transform: translateX(-50%) translateY(-8px);
+    background: rgba(20, 40, 70, 0.92); border: 1px solid #6ee7ff; color: #eaf6ff; font-size: 15px;
+    font-weight: 600; padding: 10px 18px; border-radius: 8px; opacity: 0; transition: opacity .3s, transform .3s;
+    pointer-events: none; z-index: 8; white-space: nowrap; }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  #overlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(4, 7, 14, 0.72); z-index: 10; }
+  #overlay.show { display: flex; }
+  .overlay-card { max-width: 560px; background: #0b1426; border: 1px solid rgba(120,180,255,.4);
+    border-radius: 14px; padding: 28px 32px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  .overlay-card h1 { margin: 0 0 10px; letter-spacing: 4px; color: #ffb454; font-size: 34px; }
+  .overlay-card p { font-size: 14px; line-height: 1.65; color: #c6d4f2; }
+  .overlay-card p b { color: #6ee7ff; }
+  #overlay-hint { margin-top: 16px; font-size: 13px; color: #8fa3c8; }
+  #launch-btn { margin-top: 18px; background: #ffb454; color: #1a1206; border: none; border-radius: 8px;
+    padding: 12px 28px; font-size: 16px; font-weight: 700; cursor: pointer; letter-spacing: 1px; }
+  #launch-btn:hover { background: #ffc978; }
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Vela Survey: pilot the survey skiff Kestrel across the Halcyon Reach, scan uncharted worlds and survey them before the mission clock runs out"></canvas>
+<p id="status" role="status" aria-live="polite"></p>
+
+<div class="bar">
+  <span class="title">VELA SURVEY <small>· HALCYON REACH</small></span>
+  <span class="meter">FUEL <span class="track"><span class="fill" id="fuel-fill" style="width:100%"></span></span><span id="fuel-text">100 fuel</span></span>
+  <span class="meter">HULL <span class="track"><span class="fill" id="hull-fill" style="width:100%"></span></span><span id="hull-text">100 hull</span></span>
+  <span class="stat">◈ <b id="credits-text">40 cr</b></span>
+  <span class="stat">Samples <b id="samples-text">0 samples</b></span>
+  <span class="meter">CHART <span class="track"><span class="fill" id="chart-fill" style="width:0%;background:#6ee7ff"></span></span><span id="chart-text">0% charted</span></span>
+  <span class="stat">⏱ <b id="time-text">8:00</b></span>
+  <span class="stat"><b id="speed-text">0 u/s</b></span>
+  <span class="spacer"></span>
+  <button class="icon-btn" id="mute-btn" title="Mute (M)">♪</button>
+  <button class="icon-btn" id="pause-btn" title="Pause (P)">II</button>
+</div>
+
+<div class="panel" id="log-panel">
+  <h2>SHIP'S LOG</h2>
+  <div id="log-list"></div>
+</div>
+
+<div class="panel" id="target-panel">
+  <h2>TARGET</h2>
+  <div id="target-name">No target</div>
+  <div id="target-info">Click a planet, station or anomaly to target it.</div>
+  <div id="target-hint"></div>
+  <div class="actions">
+    <button id="scan-btn" disabled>Scan [E]</button>
+    <button id="survey-btn" disabled>Survey [Space]</button>
+  </div>
+</div>
+
+<div class="minimap-label">REACH MAP</div>
+<canvas id="minimap" width="200" height="140"></canvas>
+
+<div id="controls-hint">
+  <b>W A S D</b> thrust &amp; turn · <b>Shift</b> boost<br>
+  <b>E</b> scan · <b>Space</b> survey / dock · <b>Click</b> target<br>
+  <b>Z / X</b> zoom · <b>P</b> pause · <b>M</b> mute
+</div>
+
+<div id="toast"></div>
+
+<div id="overlay">
+  <div class="overlay-card">
+    <h1 id="overlay-title">VELA SURVEY</h1>
+    <div id="overlay-body"></div>
+    <button id="launch-btn">LAUNCH</button>
+    <div id="overlay-hint"></div>
+  </div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
