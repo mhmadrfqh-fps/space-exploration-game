@@ -39,6 +39,7 @@ export function createRenderer(canvas, minimap) {
     planetArt: new Map(),
     asteroidArt: new Map(),
     particles: [],
+    scanPings: [],
     shake: 0,
     time: 0,
     camera: { x: 0, y: 0, zoom: 1.15, wantZoom: 1.15 },
@@ -138,6 +139,66 @@ function paintBodyFace(renderer, body) {
       g.moveTo(cx - r * 0.9, y);
       g.bezierCurveTo(cx - r * 0.3, y - 6, cx + r * 0.3, y + 6, cx + r * 0.9, y);
       g.stroke();
+    }
+  } else if (body.kind === 'lava') {
+    // Glowing cracks across cooling basalt.
+    g.strokeStyle = '#ffb36a';
+    g.lineWidth = 2;
+    for (let i = 0; i < 8; i += 1) {
+      g.globalAlpha = 0.9;
+      g.beginPath();
+      let px = cx - r + range(random, 0, r * 0.8);
+      let py = cy - r + range(random, 0, r * 2);
+      g.moveTo(px, py);
+      for (let j = 0; j < 4; j += 1) {
+        px += range(random, r * 0.15, r * 0.45);
+        py += range(random, -r * 0.25, r * 0.25);
+        g.lineTo(px, py);
+      }
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+    g.fillStyle = '#ff6a2a' + '66';
+    for (let i = 0; i < 5; i += 1) {
+      const a = range(random, 0, Math.PI * 2);
+      const d = range(random, 0, r * 0.6);
+      g.beginPath();
+      g.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, r * 0.12, 0, Math.PI * 2);
+      g.fill();
+    }
+  } else if (body.kind === 'tundra') {
+    // Pale drifts and a green aurora wash.
+    g.fillStyle = '#7dffb0' + '44';
+    for (let i = 0; i < 4; i += 1) {
+      const y = cy - r + (i * 2 * r) / 4;
+      g.beginPath();
+      g.ellipse(cx, y, r * 0.95, r * 0.1, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.strokeStyle = body.colors[1] + '88';
+    g.lineWidth = 1.5;
+    for (let i = 0; i < 6; i += 1) {
+      const a = range(random, 0, Math.PI * 2);
+      const d = range(random, 0, r * 0.7);
+      g.beginPath();
+      g.arc(cx + Math.cos(a) * d, cy + Math.sin(a) * d, r * 0.1, 0, Math.PI * 2);
+      g.stroke();
+    }
+  } else if (body.kind === 'crystal') {
+    // Faceted shards catching the starlight.
+    for (let i = 0; i < 9; i += 1) {
+      const a = range(random, 0, Math.PI * 2);
+      const d = range(random, 0, r * 0.6);
+      const s2 = range(random, r * 0.14, r * 0.3);
+      const px = cx + Math.cos(a) * d;
+      const py = cy + Math.sin(a) * d;
+      g.fillStyle = i % 2 === 0 ? body.colors[2] + 'aa' : body.colors[0] + '88';
+      g.beginPath();
+      g.moveTo(px, py - s2);
+      g.lineTo(px + s2 * 0.7, py + s2 * 0.6);
+      g.lineTo(px - s2 * 0.7, py + s2 * 0.6);
+      g.closePath();
+      g.fill();
     }
   }
 
@@ -248,17 +309,46 @@ export function spawnThrust(renderer, ship, count) {
 
 /** A golden burst where a discovery lands. */
 export function spawnDiscoveryBurst(renderer, x, y) {
-  for (let i = 0; i < 26; i += 1) {
-    const a = (i / 26) * Math.PI * 2;
+  for (let i = 0; i < 40; i += 1) {
+    const a = (i / 40) * Math.PI * 2;
     renderer.particles.push({
       x, y,
-      vx: Math.cos(a) * (60 + Math.random() * 120),
-      vy: Math.sin(a) * (60 + Math.random() * 120),
-      life: 0.9, max: 0.9,
-      size: 2 + Math.random() * 3,
+      vx: Math.cos(a) * (60 + Math.random() * 140),
+      vy: Math.sin(a) * (60 + Math.random() * 140),
+      life: 1.1, max: 1.1,
+      size: 2 + Math.random() * 3.5,
       color: i % 3 === 0 ? COLORS.cyan : COLORS.amber,
     });
   }
+  // One wide shockwave ring so the discovery reads across the whole frame.
+  renderer.scanPings.push({ x, y, born: renderer.time, max: 0.9, color: COLORS.amber, width: 5 });
+}
+
+/** Expanding rings from the ship when a scan starts: the ping going out. */
+export function spawnScanPing(renderer, x, y) {
+  renderer.scanPings.push({ x, y, born: renderer.time, max: 0.8, color: COLORS.cyan, width: 3 });
+  renderer.scanPings.push({ x, y, born: renderer.time - 0.15, max: 1.0, color: COLORS.cyan, width: 2 });
+}
+
+/** Draw the expanding scan and discovery rings; old rings drop off. */
+function drawScanPings(renderer) {
+  const { ctx } = renderer;
+  const alive = [];
+  for (const ping of renderer.scanPings) {
+    const age = renderer.time - ping.born;
+    if (age < 0 || age > ping.max) continue;
+    alive.push(ping);
+    const s = toScreen(renderer, ping.x, ping.y);
+    const radius = (16 + age * 320) * renderer.camera.zoom;
+    ctx.globalAlpha = (1 - age / ping.max) * 0.85;
+    ctx.strokeStyle = ping.color;
+    ctx.lineWidth = ping.width;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, radius, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  renderer.scanPings = alive;
 }
 
 /** Draw one frame of the world. */
@@ -295,6 +385,7 @@ export function drawWorld(renderer, game) {
   drawBodies(renderer, system, t);
   drawShip(renderer, ship);
   drawParticles(renderer);
+  drawScanPings(renderer);
   drawScanEffects(renderer, game);
   drawTargetMarker(renderer, game);
 
@@ -415,6 +506,8 @@ function drawBodies(renderer, system, t) {
       drawAnomaly(ctx, s, r, body, t);
     } else if (body.kind === 'comet') {
       drawComet(ctx, s, r, body, t);
+    } else if (body.kind === 'rift') {
+      drawRift(ctx, s, r, body, t);
     } else {
       const art = renderer.planetArt.get(body.id);
       if (art) {
@@ -518,6 +611,33 @@ function drawComet(ctx, s, r, body, t) {
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
   ctx.arc(s.x, s.y, r * 0.7, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawRift(ctx, s, r, body, t) {
+  // A tear in the dark: a spinning violet vortex that drinks the starlight.
+  const swirl = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, r * 2.2);
+  swirl.addColorStop(0, 'rgba(20, 13, 42, 0.95)');
+  swirl.addColorStop(0.55, 'rgba(138, 118, 255, 0.35)');
+  swirl.addColorStop(1, 'rgba(138, 118, 255, 0)');
+  ctx.fillStyle = swirl;
+  ctx.beginPath();
+  ctx.arc(s.x, s.y, r * 2.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.save();
+  ctx.translate(s.x, s.y);
+  for (let i = 0; i < 3; i += 1) {
+    ctx.rotate(t * 0.9 + (i * Math.PI * 2) / 3);
+    ctx.strokeStyle = `rgba(180, 160, 255, ${0.85 - i * 0.22})`;
+    ctx.lineWidth = Math.max(1.5, r * 0.09);
+    ctx.beginPath();
+    ctx.arc(0, 0, r * (0.9 - i * 0.22), 0, Math.PI * 1.4);
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.fillStyle = '#0a0618';
+  ctx.beginPath();
+  ctx.arc(s.x, s.y, r * 0.32, 0, Math.PI * 2);
   ctx.fill();
 }
 

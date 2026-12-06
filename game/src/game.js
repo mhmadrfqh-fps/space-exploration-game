@@ -33,6 +33,7 @@ import {
   drawWorld,
   prepareArt,
   spawnDiscoveryBurst,
+  spawnScanPing,
   spawnThrust,
   toWorld,
   updateCamera,
@@ -212,6 +213,7 @@ function handleSurveyEvent(game, event) {
   switch (event.type) {
     case 'scanStart':
       playScan(audio);
+      spawnScanPing(renderer, game.ship.x, game.ship.y);
       addLog(hud, `Scanning ${body.name}… hold steady.`);
       break;
     case 'scanned': {
@@ -223,11 +225,15 @@ function handleSurveyEvent(game, event) {
       showToast(hud, `Discovered: ${body.name}`);
       break;
     }
-    case 'revealed':
+    case 'revealed': {
       playDiscovery(audio);
-      addLog(hud, `The beacon’s coordinates resolve — a new world: ${body.name}!`, 'good');
+      const rp = bodyPosition(body, game.system.time);
+      spawnDiscoveryBurst(renderer, rp.x, rp.y);
+      addLog(hud, `${event.line} — a new world: ${body.name}!`, 'good');
+      if (body.hint) addLog(hud, body.hint);
       showToast(hud, `Hidden world revealed: ${body.name}`);
       break;
+    }
     case 'salvaged':
       game.credits += event.credits;
       addLog(hud, `Salvaged the Marrow’s manifest: +${event.credits} credits.`, 'good');
@@ -306,7 +312,7 @@ export function showTitle(game) {
     game.hud,
     'VELA SURVEY',
     `<p>Chart the Halcyon Reach before the clock runs out. ` +
-      `Seven worlds, two stations, three anomalies — and one world that is not on any chart.</p>` +
+      `Ten worlds, two stations, six anomalies — and three worlds that are not on any chart.</p>` +
       `<p><b>W A S D</b> thrust &amp; turn · <b>Shift</b> boost · <b>E</b> scan · <b>Space</b> survey / dock · ` +
       `<b>Click</b> a body to target it · <b>Z / X</b> zoom · <b>P</b> pause · <b>M</b> mute</p>` +
       `<p>Fuel burns with every thrust. Scoop free fuel at Norvane, buy it at Depot Halcyon. ` +

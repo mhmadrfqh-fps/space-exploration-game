@@ -23,21 +23,21 @@ export const SURVEY_SECONDS = 4;
 /** The skiff's handling: acceleration, top speed, turn rate, drag. */
 export const SHIP = {
   radius: 14,
-  accel: 300,
-  reverseAccel: 140,
-  boostAccel: 520,
-  maxSpeed: 430,
+  accel: 360,
+  reverseAccel: 200,
+  boostAccel: 700,
+  maxSpeed: 600,
   turnRate: 3.4,
   drag: 0.35,
   hull: 100,
   fuel: 100,
-  fuelBurnThrust: 2.1,
-  fuelBurnBoost: 5.2,
+  fuelBurnThrust: 1.5,
+  fuelBurnBoost: 3.8,
   fuelBurnScan: 2,
 };
 
 /** Hull lost on an asteroid hit, and how long the ship is safe after one. */
-export const ASTEROID_HIT = 9;
+export const ASTEROID_HIT = 6;
 export const HIT_GRACE_SECONDS = 1.2;
 /** Hull lost per second while flying too close to the star. */
 export const STAR_HEAT_PER_SECOND = 6;

@@ -16,7 +16,8 @@ import {
   SCOOP_PER_SECOND,
   SURVEY_SECONDS,
 } from './config.js';
-import { bodyPosition, chartDone, chartTotal, hiddenBody } from './system.js';
+import { bodyPosition, chartDone, chartTotal } from './system.js';
+import { fireDiscoveryChains } from './chains.js';
 import { distanceTo } from './ship.js';
 
 /** The survey state: what channel is running, on which body, how far along. */
@@ -128,12 +129,10 @@ export function stepSurvey(survey, ship, system, input, dt, events) {
   if (survey.mode === 'scan') {
     body.scanned = true;
     events.push({ type: 'scanned', body, points: CHART_POINTS_PER_BODY });
-    if (body.id === 'beacon') {
-      const hidden = hiddenBody(system);
-      if (hidden) {
-        hidden.hidden = false;
-        events.push({ type: 'revealed', body: hidden });
-      }
+    // A scan can spring a discovery chain: the beacon's song, and nothing
+    // else a scan triggers, reveals a world that was never on any chart.
+    for (const reveal of fireDiscoveryChains(system, body, 'scanned')) {
+      events.push({ type: 'revealed', body: reveal.body, line: reveal.line });
     }
     if (body.id === 'marrow') {
       events.push({ type: 'salvaged', body, credits: body.resourceValue });
@@ -141,6 +140,11 @@ export function stepSurvey(survey, ship, system, input, dt, events) {
   } else if (survey.mode === 'survey') {
     body.yieldLeft -= 1;
     events.push({ type: 'surveyed', body, credits: body.resourceValue });
+    // A survey can spring a chain too: Kess's shards mark the Vault, and
+    // Pell's bloom answers the Tidepool. The next move changes at once.
+    for (const reveal of fireDiscoveryChains(system, body, 'surveyed')) {
+      events.push({ type: 'revealed', body: reveal.body, line: reveal.line });
+    }
   } else if (survey.mode === 'dock') {
     events.push({ type: 'docked', body });
   }

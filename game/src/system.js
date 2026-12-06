@@ -12,8 +12,8 @@ export const STAR = { name: 'Aurel', radius: 260 };
 
 /** Orbit radii of the two asteroid belts. */
 export const BELTS = [
-  { inner: 1680, outer: 1860, count: 110 },
-  { inner: 3980, outer: 4200, count: 130 },
+  { inner: 1680, outer: 1860, count: 80 },
+  { inner: 3980, outer: 4200, count: 90 },
 ];
 
 /**
@@ -61,6 +61,13 @@ export function buildSystem(random) {
       hint: 'The surveyor notes Thale’s ore veins run deep — worth a second pass.',
     }),
     makeBody(random, {
+      id: 'ember', name: 'Ember', kind: 'lava', orbitRadius: 1080, orbitAngle: angle(random),
+      orbitSpeed: 0.0102, radius: 42, colors: ['#d94f2a', '#7d1f0e', '#ffb36a'],
+      resource: 'magma crystals', resourceValue: 34, yieldLeft: 2,
+      note: 'A young world, still cooling. Rivers of lava light the dark side.',
+      hint: 'Ember’s crystals grow in the cooling flows — hot, heavy, valuable.',
+    }),
+    makeBody(random, {
       id: 'ibris', name: 'Ibris', kind: 'ice', orbitRadius: 1480, orbitAngle: angle(random),
       orbitSpeed: 0.0085, radius: 40, colors: ['#cfe9ff', '#8fb8d9', '#ffffff'],
       resource: 'water ice', resourceValue: 14, yieldLeft: 3,
@@ -80,6 +87,13 @@ export function buildSystem(random) {
       resource: 'helium-3', resourceValue: 22, yieldLeft: 3,
       note: 'A banded giant. Skim its upper clouds to scoop free fuel.',
       hint: 'Norvane’s clouds are thick with fuel — fly close and scoop.',
+    }),
+    makeBody(random, {
+      id: 'vey', name: 'Vey', kind: 'tundra', orbitRadius: 2710, orbitAngle: angle(random),
+      orbitSpeed: 0.0049, radius: 48, colors: ['#9fd8c8', '#4a8a7a', '#e8fff4'],
+      resource: 'cryo spores', resourceValue: 24, yieldLeft: 2,
+      note: 'Frozen plains under a green aurora. Spores drift in the thin air.',
+      hint: 'Vey’s spores glow when the aurora flares — easy to spot, hard to catch.',
     }),
     makeBody(random, {
       id: 'pell', name: 'Pell', kind: 'ocean', orbitRadius: 3160, orbitAngle: angle(random),
@@ -102,6 +116,13 @@ export function buildSystem(random) {
       note: 'A world that was never on any chart — until the beacon sang.',
       hint: 'Void crystal, one load only. The Reach keeps one secret at a time.',
       hidden: true, discoveredBy: 'beacon',
+    }),
+    makeBody(random, {
+      id: 'astraeus', name: 'Astraeus', kind: 'crystal', orbitRadius: 4680, orbitAngle: angle(random),
+      orbitSpeed: 0.0025, radius: 40, colors: ['#b78aff', '#6a3fb8', '#ead9ff'],
+      resource: 'star shards', resourceValue: 40, yieldLeft: 1,
+      note: 'A world of grown crystal, singing faintly in the dark.',
+      hint: 'Astraeus sings at the same pitch as the beacon — the Reach hums as one.',
     }),
   ];
 
@@ -144,6 +165,29 @@ export function buildSystem(random) {
       note: 'A fast comet, bright as a cut gem. Catch it while it passes.',
       hint: 'Sable will not wait — it crosses the Reach and is gone.',
     }),
+    makeBody(random, {
+      id: 'rift', name: 'The Rift', kind: 'rift', orbitRadius: 3050, orbitAngle: angle(random),
+      orbitSpeed: 0.0044, radius: 26, colors: ['#3a2a5e', '#140d2a', '#8a76ff'],
+      resource: 'rift data', resourceValue: 0, yieldLeft: 0,
+      note: 'A tear in the dark that drinks starlight. The chart wants it mapped.',
+      hint: 'The Rift bends every scan near it — chart it, then move on.',
+    }),
+    makeBody(random, {
+      id: 'vault', name: 'Vault of Kess', kind: 'anomaly', orbitRadius: 2120, orbitAngle: angle(random),
+      orbitSpeed: 0.0062, radius: 24, colors: ['#ffd67a', '#8a5a1d', '#fff3cf'],
+      resource: 'vault cache', resourceValue: 80, yieldLeft: 1,
+      note: 'A buried cache the shard pattern pointed at — one haul, then empty.',
+      hint: 'The shards on Kess were a map. The Vault is what they marked.',
+      hidden: true, discoveredBy: 'kess',
+    }),
+    makeBody(random, {
+      id: 'tidepool', name: 'Tidepool', kind: 'anomaly', orbitRadius: 3300, orbitAngle: angle(random),
+      orbitSpeed: 0.0039, radius: 22, colors: ['#4fd8c8', '#1d6a5e', '#d8fff4'],
+      resource: 'abyssal pearl', resourceValue: 50, yieldLeft: 1,
+      note: 'A still pool in the dark that glows with the bloom’s rhythm.',
+      hint: 'Pell’s bloom pulses — and something far out pulses back.',
+      hidden: true, discoveredBy: 'pell',
+    }),
   ];
 
   // Asteroids: fixed stones on the two belts, each drifting slowly around.
@@ -185,6 +229,11 @@ export function chartTotal(system) {
 
 export function chartDone(system) {
   return system.chartables.filter((body) => body.scanned).length;
+}
+
+/** Every hidden body a discovery can reveal, if any. */
+export function hiddenBodies(system) {
+  return system.chartables.filter((body) => body.hidden);
 }
 
 /** The one hidden body a discovery can reveal, if any. */
